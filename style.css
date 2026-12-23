@@ -1,0 +1,397 @@
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #142c20;
+  color: white;
+  font-family: Arial, sans-serif;
+  touch-action: none;
+  user-select: none;
+}
+
+button {
+  border: 2px solid #263b29;
+  border-radius: 8px;
+  background: linear-gradient(#72b94b, #397a2c);
+  color: white;
+  font-weight: bold;
+  font-size: 15px;
+  padding: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #21451d;
+}
+
+button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #21451d;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* LOADING SCREEN */
+
+#loadingScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: linear-gradient(#367bb0, #142c20);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+
+#loadingScreen h1 {
+  text-align: center;
+  font-size: 30px;
+  text-shadow: 3px 4px #142c20;
+}
+
+.loading-bar {
+  width: 70%;
+  height: 15px;
+  background: #222;
+  border: 2px solid white;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+#loadingProgress {
+  width: 0%;
+  height: 100%;
+  background: #8bdf52;
+  transition: width .3s;
+}
+
+/* MAIN MENU */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background:
+    linear-gradient(
+      rgba(0,0,0,.25),
+      rgba(0,0,0,.7)
+    ),
+    linear-gradient(#67a9d4, #234d32);
+}
+
+.menu-content {
+  width: 90%;
+  max-width: 430px;
+  padding: 25px;
+  text-align: center;
+  background: rgba(12, 29, 18, .88);
+  border: 3px solid #8caa61;
+  border-radius: 15px;
+  box-shadow: 0 10px 35px #0008;
+}
+
+.menu-content h1 {
+  font-size: 38px;
+  line-height: 1.3;
+  color: #b5ef70;
+  text-shadow: 4px 4px #172c17;
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: #ddd;
+  margin-bottom: 30px;
+}
+
+.menu-button {
+  display: block;
+  width: 100%;
+  margin: 15px 0;
+  padding: 17px;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.secondary {
+  background: linear-gradient(#7c9cb0, #385b70);
+  box-shadow: 0 4px 0 #243c49;
+}
+
+.version {
+  margin-top: 25px;
+  color: #a9bd9a;
+  font-size: 11px;
+}
+
+/* GAME WORLD */
+
+#gameContainer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 1;
+}
+
+#gameContainer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* GAME UI */
+
+#gameUI {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#gameUI button,
+#gameUI .slot,
+#gameUI .panel {
+  pointer-events: auto;
+}
+
+#topBar {
+  position: absolute;
+  top: 10px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+
+.stat {
+  background: rgba(0,0,0,.65);
+  border: 1px solid #8caa61;
+  padding: 9px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+#pauseBtn {
+  padding: 8px 14px;
+  background: #455c38;
+}
+
+/* CROSSHAIR */
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 28px;
+  color: white;
+  font-weight: bold;
+  text-shadow: 1px 1px 3px black;
+  pointer-events: none;
+}
+
+/* HOTBAR */
+
+#hotbar {
+  position: absolute;
+  bottom: 115px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  background: rgba(0,0,0,.6);
+  border: 2px solid #777;
+  border-radius: 8px;
+  max-width: 98%;
+}
+
+.slot {
+  width: 38px;
+  height: 42px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #555b;
+  border: 2px solid #999;
+  border-radius: 4px;
+  font-size: 21px;
+}
+
+.slot.selected {
+  border: 3px solid #fff;
+  background: #8a9a63;
+  transform: scale(1.12);
+}
+
+/* MOVEMENT CONTROLS */
+
+#controls {
+  position: absolute;
+  bottom: 15px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.movement-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.horizontal-controls {
+  display: flex;
+  gap: 5px;
+}
+
+.movement-controls button {
+  width: 49px;
+  height: 49px;
+  padding: 0;
+  font-size: 21px;
+  background: #384e3bbd;
+  border: 2px solid #b6d394;
+  box-shadow: 0 3px 0 #17291c;
+}
+
+.action-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.action-controls button {
+  min-width: 105px;
+  padding: 12px 8px;
+  background: #526d39dc;
+  border: 2px solid #b6d394;
+  font-size: 12px;
+}
+
+/* INVENTORY AND CRAFTING BUTTONS */
+
+#inventoryBtn,
+#craftBtn {
+  position: absolute;
+  right: 12px;
+  top: 65px;
+  width: 43px;
+  height: 43px;
+  padding: 5px;
+  font-size: 20px;
+  background: #344b35;
+}
+
+#craftBtn {
+  top: 115px;
+}
+
+/* PANELS */
+
+.panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  width: 88%;
+  max-width: 400px;
+  max-height: 75%;
+  overflow-y: auto;
+  padding: 20px;
+  text-align: center;
+  background: rgba(23,39,26,.97);
+  border: 3px solid #9bbd69;
+  border-radius: 12px;
+  box-shadow: 0 10px 35px #000b;
+}
+
+.panel h2 {
+  color: #b5ef70;
+  margin-bottom: 20px;
+}
+
+.panel button {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+
+#inventoryItems,
+#craftingItems {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+}
+
+.inventory-item {
+  background: #53664a;
+  border: 2px solid #9dbb79;
+  border-radius: 6px;
+  padding: 12px 5px;
+  font-size: 13px;
+}
+
+/* SMALL SCREENS */
+
+@media(max-width: 380px) {
+  .slot {
+    width: 32px;
+    height: 37px;
+    font-size: 18px;
+  }
+
+  .movement-controls button {
+    width: 43px;
+    height: 43px;
+  }
+
+  .action-controls button {
+    min-width: 90px;
+    font-size: 11px;
+  }
+
+  .menu-content h1 {
+    font-size: 30px;
+  }
+}
+
+@media(min-width: 700px) {
+  #controls {
+    left: 35px;
+    right: 35px;
+    bottom: 25px;
+  }
+
+  .movement-controls button {
+    width: 60px;
+    height: 60px;
+  }
+
+  .action-controls button {
+    min-width: 130px;
+    font-size: 14px;
+  }
+}
