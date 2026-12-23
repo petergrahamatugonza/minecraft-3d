@@ -1262,5 +1262,6 @@ const loadingProgress = element("loadingProgress");
 if (loadingProgress) {
   loadingProgress.style.width = "100%";
 }
-
+hide("loadingScreen");
+show("mainMenu");
 console.log("ATUGONZA CRAFT 3D engine loaded successfully!");
