@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#142c20">
+<meta name="description" content="Explore, build and survive in Atugonza Craft 3D.">
+<title>ATUGONZA CRAFT 3D</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+<div id="loadingScreen">
+  <h1>🌍 ATUGONZA CRAFT</h1>
+  <p>Building your world...</p>
+  <div class="loading-bar">
+    <div id="loadingProgress"></div>
+  </div>
+</div>
+
+<div id="mainMenu" class="screen">
+  <div class="menu-content">
+    <h1>⛏️ ATUGONZA<br>CRAFT 3D</h1>
+    <p class="subtitle">YOUR WORLD. YOUR ADVENTURE.</p>
+
+    <button id="survivalBtn" class="menu-button">
+      SURVIVAL MODE
+    </button>
+
+    <button id="creativeBtn" class="menu-button">
+      CREATIVE MODE
+    </button>
+
+    <button id="worldBtn" class="menu-button secondary">
+      CREATE NEW WORLD
+    </button>
+
+    <p class="version">ATUGONZA CRAFT v1.0</p>
+  </div>
+</div>
+
+<div id="gameContainer"></div>
+
+<div id="gameUI" class="hidden">
+
+  <div id="topBar">
+    <div class="stat">
+      🌞 <span id="dayDisplay">DAY 1</span>
+    </div>
+    <div class="stat">
+      ❤️ <span id="health">100</span>
+    </div>
+    <div class="stat" id="hungerStat">
+      🍗 <span id="hunger">100</span>
+    </div>
+    <button id="pauseBtn">Ⅱ</button>
+  </div>
+
+  <div id="crosshair">+</div>
+
+  <div id="hotbar">
+    <div class="slot selected" data-slot="0">🟩</div>
+    <div class="slot" data-slot="1">🟫</div>
+    <div class="slot" data-slot="2">🪨</div>
+    <div class="slot" data-slot="3">🪵</div>
+    <div class="slot" data-slot="4">🍃</div>
+    <div class="slot" data-slot="5">🪙</div>
+    <div class="slot" data-slot="6">💎</div>
+    <div class="slot" data-slot="7">🧱</div>
+    <div class="slot" data-slot="8">🌸</div>
+  </div>
+
+  <div id="controls">
+    <div class="movement-controls">
+      <button id="forward">▲</button>
+      <div class="horizontal-controls">
+        <button id="left">◀</button>
+        <button id="backward">▼</button>
+        <button id="right">▶</button>
+      </div>
+    </div>
+
+    <div class="action-controls">
+      <button id="jumpBtn">⬆ JUMP</button>
+      <button id="breakBtn">⛏ BREAK</button>
+      <button id="placeBtn">🧱 PLACE</button>
+    </div>
+  </div>
+
+  <div id="inventoryPanel" class="panel hidden">
+    <h2>🎒 INVENTORY</h2>
+    <div id="inventoryItems"></div>
+    <button id="closeInventory">CLOSE</button>
+  </div>
+
+  <button id="inventoryBtn">🎒</button>
+  <button id="craftBtn">🔨</button>
+
+  <div id="craftPanel" class="panel hidden">
+    <h2>🔨 CRAFTING</h2>
+    <div id="craftingItems"></div>
+    <button id="closeCraft">CLOSE</button>
+  </div>
+
+  <div id="pausePanel" class="panel hidden">
+    <h2>GAME PAUSED</h2>
+    <button id="resumeBtn">RESUME</button>
+    <button id="saveBtn">SAVE WORLD</button>
+    <button id="menuBtn">MAIN MENU</button>
+  </div>
+
+</div>
+
+<script type="module" src="game.js"></script>
+
+</body>
+</html>
