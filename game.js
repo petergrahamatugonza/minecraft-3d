@@ -3,23 +3,25 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
 /* =================================
    ATUGONZA CRAFT 3D
-   Main 3D Game Engine
+   COMPLETE GAME ENGINE
 ================================= */
 
 const container = document.getElementById("gameContainer");
 
 let scene, camera, renderer, clock;
 let started = false;
-let gameMode = "survival";
 let paused = false;
+let gameMode = "survival";
+let animationRunning = false;
 
-let yaw = 0;
+let yaw = Math.PI;
 let pitch = 0;
 let velocityY = 0;
 let onGround = false;
 
 let worldBlocks = [];
 let blockMap = new Map();
+
 let selectedBlock = "grass";
 
 let dayTime = 0;
@@ -27,11 +29,13 @@ let dayNumber = 1;
 let hunger = 100;
 let health = 100;
 
-const worldSize = 32;
+const worldSize = 24;
+
 const raycaster = new THREE.Raycaster();
 const center = new THREE.Vector2(0, 0);
 
 const keys = {};
+
 const touchMove = {
   forward: false,
   backward: false,
@@ -54,6 +58,7 @@ const blockTypes = {
 const blockNames = Object.keys(blockTypes);
 
 const material = {};
+
 for (const name in blockTypes) {
   material[name] = new THREE.MeshLambertMaterial({
     color: blockTypes[name]
@@ -87,6 +92,29 @@ let inventory = {
 };
 
 /* =================================
+   HELPERS
+================================= */
+
+function element(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, value) {
+  const el = element(id);
+  if (el) el.textContent = value;
+}
+
+function show(id) {
+  const el = element(id);
+  if (el) el.classList.remove("hidden");
+}
+
+function hide(id) {
+  const el = element(id);
+  if (el) el.classList.add("hidden");
+}
+
+/* =================================
    WORLD INITIALIZATION
 ================================= */
 
@@ -96,11 +124,7 @@ function createWorld() {
 
   scene.background = new THREE.Color(0x83c9ed);
 
-  scene.fog = new THREE.Fog(
-    0x83c9ed,
-    18,
-    65
-  );
+  scene.fog = new THREE.Fog(0x83c9ed, 18, 65);
 
   camera = new THREE.PerspectiveCamera(
     75,
@@ -110,7 +134,7 @@ function createWorld() {
   );
 
   renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance"
   });
 
@@ -127,6 +151,9 @@ function createWorld() {
 
   container.innerHTML = "";
   container.appendChild(renderer.domElement);
+
+  // FIX: Set up controls only AFTER renderer exists.
+  setupLookControls();
 
   clock = new THREE.Clock();
 
@@ -150,16 +177,23 @@ function createWorld() {
   createMountains();
   createClouds();
 
-  camera.position.set(0, getHeight(0, 0) + 2, 8);
+  camera.position.set(
+    0,
+    getHeight(0, 0) + 2,
+    8
+  );
 
   yaw = Math.PI;
   pitch = 0;
 
   updateCameraRotation();
 
-  window.addEventListener("resize", resizeGame);
+  updateInventory();
 
-  animate();
+  if (!animationRunning) {
+    animationRunning = true;
+    animate();
+  }
 }
 
 /* =================================
@@ -272,7 +306,8 @@ function createTree(x, z) {
 
   const ground = getHeight(x, z);
 
-  const trunkHeight = 3 + Math.floor(Math.random() * 3);
+  const trunkHeight =
+    3 + Math.floor(Math.random() * 3);
 
   for (let y = 1; y <= trunkHeight; y++) {
     addBlock(x, ground + y, z, "wood");
@@ -292,12 +327,14 @@ function createTree(x, z) {
           Math.abs(ly);
 
         if (distance <= 4 && Math.random() > 0.08) {
+
           addBlock(
             x + lx,
             top + ly,
             z + lz,
             "leaves"
           );
+
         }
       }
     }
@@ -306,10 +343,12 @@ function createTree(x, z) {
 
 function createTrees() {
 
-  for (let i = 0; i < 45; i++) {
+  // Reduced tree count for better mobile performance.
 
-    const x = Math.floor(Math.random() * 27) - 13;
-    const z = Math.floor(Math.random() * 27) - 13;
+  for (let i = 0; i < 20; i++) {
+
+    const x = Math.floor(Math.random() * 19) - 9;
+    const z = Math.floor(Math.random() * 19) - 9;
 
     if (Math.abs(x) < 3 && Math.abs(z) < 3) continue;
 
@@ -323,6 +362,11 @@ function createTrees() {
 
 function createMountains() {
 
+  const mountainMaterial =
+    new THREE.MeshLambertMaterial({
+      color: 0x777e78
+    });
+
   for (let i = 0; i < 12; i++) {
 
     const x = Math.floor(Math.random() * 50) - 25;
@@ -333,9 +377,7 @@ function createMountains() {
 
     const mountain = new THREE.Mesh(
       new THREE.ConeGeometry(radius, height, 5),
-      new THREE.MeshLambertMaterial({
-        color: 0x777e78
-      })
+      mountainMaterial
     );
 
     mountain.position.set(
@@ -354,9 +396,10 @@ function createMountains() {
 
 function createClouds() {
 
-  const cloudMaterial = new THREE.MeshLambertMaterial({
-    color: 0xffffff
-  });
+  const cloudMaterial =
+    new THREE.MeshLambertMaterial({
+      color: 0xffffff
+    });
 
   for (let i = 0; i < 12; i++) {
 
@@ -389,13 +432,14 @@ function createClouds() {
 }
 
 /* =================================
-   PLAYER CAMERA
+   CAMERA
 ================================= */
 
 function updateCameraRotation() {
 
-  camera.rotation.order = "YXZ";
+  if (!camera) return;
 
+  camera.rotation.order = "YXZ";
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 }
@@ -414,6 +458,70 @@ function rotateCamera(dx, dy) {
 }
 
 /* =================================
+   TOUCH AND MOUSE LOOK
+================================= */
+
+function setupLookControls() {
+
+  const canvas = renderer.domElement;
+
+  let lookPointer = null;
+  let lastX = 0;
+  let lastY = 0;
+
+  canvas.addEventListener("pointerdown", e => {
+
+    if (!started || paused) return;
+    if (e.pointerType === "mouse") return;
+
+    lookPointer = e.pointerId;
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+  });
+
+  canvas.addEventListener("pointermove", e => {
+
+    if (e.pointerId !== lookPointer) return;
+
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+
+    rotateCamera(dx, dy);
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+  });
+
+  function stopLooking() {
+    lookPointer = null;
+  }
+
+  canvas.addEventListener("pointerup", stopLooking);
+  canvas.addEventListener("pointercancel", stopLooking);
+
+  canvas.addEventListener("click", () => {
+
+    if (!started || paused) return;
+
+    if (window.innerWidth > 700) {
+      canvas.requestPointerLock?.();
+    }
+
+  });
+
+  document.addEventListener("mousemove", e => {
+
+    if (document.pointerLockElement !== canvas) return;
+
+    rotateCamera(e.movementX, e.movementY);
+
+  });
+}
+
+/* =================================
    PLAYER MOVEMENT
 ================================= */
 
@@ -421,7 +529,8 @@ function movePlayer(delta) {
 
   if (!started || paused) return;
 
-  const speed = gameMode === "creative" ? 9 : 5;
+  const speed =
+    gameMode === "creative" ? 9 : 5;
 
   let forward = 0;
   let sideways = 0;
@@ -450,10 +559,12 @@ function movePlayer(delta) {
   movement.addScaledVector(right, sideways);
 
   if (movement.length() > 0) {
+
     movement.normalize();
 
     camera.position.x += movement.x * speed * delta;
     camera.position.z += movement.z * speed * delta;
+
   }
 
   if (gameMode === "creative") {
@@ -480,11 +591,15 @@ function movePlayer(delta) {
     ) + 2;
 
   if (camera.position.y <= groundY) {
+
     camera.position.y = groundY;
     velocityY = 0;
     onGround = true;
+
   } else {
+
     onGround = false;
+
   }
 }
 
@@ -498,8 +613,10 @@ function jump() {
   }
 
   if (onGround) {
+
     velocityY = 7;
     onGround = false;
+
   }
 }
 
@@ -517,7 +634,6 @@ function getTargetBlock() {
   );
 
   if (hits.length === 0) return null;
-
   if (hits[0].distance > 6) return null;
 
   return hits[0];
@@ -559,7 +675,6 @@ function placeBlock() {
   if (!hit) return;
 
   const normal = hit.face.normal.clone();
-
   const position = hit.object.position.clone();
 
   const target = position.add(normal);
@@ -581,6 +696,7 @@ function placeBlock() {
     if ((inventory[type] || 0) <= 0) return;
 
     inventory[type]--;
+
   }
 
   addBlock(x, y, z, type);
@@ -604,7 +720,7 @@ document.querySelectorAll(".slot").forEach(slot => {
 
     const index = Number(slot.dataset.slot);
 
-    selectedBlock = blockNames[index];
+    selectedBlock = blockNames[index] || "grass";
 
   });
 
@@ -616,19 +732,23 @@ document.querySelectorAll(".slot").forEach(slot => {
 
 function bindMovement(id, direction) {
 
-  const button = document.getElementById(id);
+  const button = element(id);
 
   if (!button) return;
 
   button.addEventListener("pointerdown", e => {
+
     e.preventDefault();
     touchMove[direction] = true;
+
   });
 
   ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
+
     button.addEventListener(event, () => {
       touchMove[direction] = false;
     });
+
   });
 }
 
@@ -637,74 +757,17 @@ bindMovement("backward", "backward");
 bindMovement("left", "left");
 bindMovement("right", "right");
 
-document.getElementById("jumpBtn").addEventListener("click", jump);
-document.getElementById("breakBtn").addEventListener("click", breakBlock);
-document.getElementById("placeBtn").addEventListener("click", placeBlock);
+if (element("jumpBtn")) {
+  element("jumpBtn").addEventListener("click", jump);
+}
 
-/* =================================
-   TOUCH LOOK CONTROLS
-================================= */
+if (element("breakBtn")) {
+  element("breakBtn").addEventListener("click", breakBlock);
+}
 
-let lookPointer = null;
-let lastX = 0;
-let lastY = 0;
-
-renderer.domElement.addEventListener("pointerdown", e => {
-
-  if (!started || paused) return;
-
-  if (e.pointerType === "mouse") return;
-
-  lookPointer = e.pointerId;
-
-  lastX = e.clientX;
-  lastY = e.clientY;
-
-});
-
-renderer.domElement.addEventListener("pointermove", e => {
-
-  if (e.pointerId !== lookPointer) return;
-
-  const dx = e.clientX - lastX;
-  const dy = e.clientY - lastY;
-
-  rotateCamera(dx, dy);
-
-  lastX = e.clientX;
-  lastY = e.clientY;
-
-});
-
-renderer.domElement.addEventListener("pointerup", () => {
-  lookPointer = null;
-});
-
-renderer.domElement.addEventListener("pointercancel", () => {
-  lookPointer = null;
-});
-
-/* =================================
-   DESKTOP MOUSE LOOK
-================================= */
-
-renderer.domElement.addEventListener("click", () => {
-
-  if (!started || paused) return;
-
-  if (window.innerWidth > 700) {
-    renderer.domElement.requestPointerLock?.();
-  }
-
-});
-
-document.addEventListener("mousemove", e => {
-
-  if (document.pointerLockElement !== renderer.domElement) return;
-
-  rotateCamera(e.movementX, e.movementY);
-
-});
+if (element("placeBtn")) {
+  element("placeBtn").addEventListener("click", placeBlock);
+}
 
 /* =================================
    KEYBOARD
@@ -720,6 +783,7 @@ document.addEventListener("keydown", e => {
   }
 
   if (e.code === "KeyE") {
+    updateInventory();
     togglePanel("inventoryPanel");
   }
 
@@ -739,7 +803,7 @@ document.addEventListener("keyup", e => {
 
 function updateInventory() {
 
-  const panel = document.getElementById("inventoryItems");
+  const panel = element("inventoryItems");
 
   if (!panel) return;
 
@@ -759,38 +823,60 @@ function updateInventory() {
 }
 
 function togglePanel(id) {
-  document.getElementById(id).classList.toggle("hidden");
+
+  const panel = element(id);
+
+  if (panel) panel.classList.toggle("hidden");
+
 }
 
-document.getElementById("inventoryBtn").onclick = () => {
-  updateInventory();
-  togglePanel("inventoryPanel");
-};
+if (element("inventoryBtn")) {
 
-document.getElementById("closeInventory").onclick = () => {
-  togglePanel("inventoryPanel");
-};
+  element("inventoryBtn").onclick = () => {
+    updateInventory();
+    togglePanel("inventoryPanel");
+  };
 
-document.getElementById("craftBtn").onclick = () => {
-  togglePanel("craftPanel");
-};
+}
 
-document.getElementById("closeCraft").onclick = () => {
-  togglePanel("craftPanel");
-};
+if (element("closeInventory")) {
+  element("closeInventory").onclick = () => togglePanel("inventoryPanel");
+}
+
+if (element("craftBtn")) {
+  element("craftBtn").onclick = () => togglePanel("craftPanel");
+}
+
+if (element("closeCraft")) {
+  element("closeCraft").onclick = () => togglePanel("craftPanel");
+}
 
 /* =================================
    CRAFTING
 ================================= */
 
 const recipes = [
-  { name: "Wooden planks", input: "wood", cost: 1, output: "brick", amount: 4 },
-  { name: "Stone blocks", input: "stone", cost: 2, output: "stone", amount: 1 }
+  {
+    name: "Wooden planks",
+    input: "wood",
+    cost: 1,
+    output: "brick",
+    amount: 4
+  },
+  {
+    name: "Stone blocks",
+    input: "stone",
+    cost: 2,
+    output: "stone",
+    amount: 1
+  }
 ];
 
 function showCrafting() {
 
-  const panel = document.getElementById("craftingItems");
+  const panel = element("craftingItems");
+
+  if (!panel) return;
 
   panel.innerHTML = "";
 
@@ -803,9 +889,7 @@ function showCrafting() {
 
     button.onclick = () => {
 
-      if ((inventory[recipe.input] || 0) < recipe.cost) {
-        return;
-      }
+      if ((inventory[recipe.input] || 0) < recipe.cost) return;
 
       inventory[recipe.input] -= recipe.cost;
 
@@ -813,6 +897,7 @@ function showCrafting() {
         (inventory[recipe.output] || 0) + recipe.amount;
 
       updateInventory();
+
     };
 
     panel.appendChild(button);
@@ -835,15 +920,14 @@ function survivalUpdate(delta) {
   hunger = Math.max(0, hunger);
 
   if (hunger <= 0) {
+
     health -= delta * 0.5;
     health = Math.max(0, health);
+
   }
 
-  document.getElementById("health").textContent =
-    Math.floor(health);
-
-  document.getElementById("hunger").textContent =
-    Math.floor(hunger);
+  setText("health", Math.floor(health));
+  setText("hunger", Math.floor(hunger));
 }
 
 /* =================================
@@ -866,12 +950,13 @@ function updateDayNight(delta) {
 
   scene.fog.color.copy(scene.background);
 
-  if (Math.floor(dayTime / (Math.PI * 2)) + 1 > dayNumber) {
+  if (
+    Math.floor(dayTime / (Math.PI * 2)) + 1 > dayNumber
+  ) {
     dayNumber++;
   }
 
-  document.getElementById("dayDisplay").textContent =
-    `DAY ${dayNumber}`;
+  setText("dayDisplay", `DAY ${dayNumber}`);
 }
 
 /* =================================
@@ -880,26 +965,34 @@ function updateDayNight(delta) {
 
 function saveWorld() {
 
+  if (!camera) return;
+
   const data = {
+
     mode: gameMode,
+
     player: {
       x: camera.position.x,
       y: camera.position.y,
       z: camera.position.z
     },
+
     inventory,
     health,
     hunger,
     dayNumber,
+
     blocks: worldBlocks.map(mesh => ({
       x: mesh.userData.x,
       y: mesh.userData.y,
       z: mesh.userData.z,
       type: mesh.userData.type
     }))
+
   };
 
   try {
+
     localStorage.setItem(
       "atugonzaCraftWorld",
       JSON.stringify(data)
@@ -908,7 +1001,9 @@ function saveWorld() {
     alert("World saved successfully!");
 
   } catch (error) {
+
     alert("Could not save world. Storage may be full.");
+
   }
 }
 
@@ -916,7 +1011,7 @@ function loadWorld() {
 
   const saved = localStorage.getItem("atugonzaCraftWorld");
 
-  if (!saved) return false;
+  if (!saved || !camera) return false;
 
   try {
 
@@ -925,7 +1020,14 @@ function loadWorld() {
     worldBlocks.slice().forEach(removeBlock);
 
     data.blocks.forEach(block => {
-      addBlock(block.x, block.y, block.z, block.type);
+
+      addBlock(
+        block.x,
+        block.y,
+        block.z,
+        block.type
+      );
+
     });
 
     inventory = data.inventory || inventory;
@@ -934,11 +1036,13 @@ function loadWorld() {
     dayNumber = data.dayNumber || 1;
 
     if (data.player) {
+
       camera.position.set(
         data.player.x,
         data.player.y,
         data.player.z
       );
+
     }
 
     updateInventory();
@@ -946,8 +1050,11 @@ function loadWorld() {
     return true;
 
   } catch (error) {
+
     console.error("Save file could not be loaded", error);
+
     return false;
+
   }
 }
 
@@ -958,73 +1065,149 @@ function loadWorld() {
 function pauseGame() {
 
   paused = true;
-
-  document.getElementById("pausePanel").classList.remove("hidden");
+  show("pausePanel");
 
 }
 
 function resumeGame() {
 
   paused = false;
-
-  document.getElementById("pausePanel").classList.add("hidden");
+  hide("pausePanel");
 
 }
 
-document.getElementById("pauseBtn").onclick = pauseGame;
-document.getElementById("resumeBtn").onclick = resumeGame;
-document.getElementById("saveBtn").onclick = saveWorld;
+if (element("pauseBtn")) {
+  element("pauseBtn").onclick = pauseGame;
+}
 
-document.getElementById("menuBtn").onclick = () => {
+if (element("resumeBtn")) {
+  element("resumeBtn").onclick = resumeGame;
+}
 
-  paused = false;
-  started = false;
+if (element("saveBtn")) {
+  element("saveBtn").onclick = saveWorld;
+}
 
-  document.getElementById("gameUI").classList.add("hidden");
-  document.getElementById("pausePanel").classList.add("hidden");
-  document.getElementById("mainMenu").classList.remove("hidden");
+if (element("menuBtn")) {
 
-};
+  element("menuBtn").onclick = () => {
+
+    paused = false;
+    started = false;
+
+    hide("gameUI");
+    hide("pausePanel");
+    show("mainMenu");
+
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+
+  };
+
+}
 
 /* =================================
    START GAME
 ================================= */
 
-function startGame(mode) {
+function startGame(mode, newWorld = false) {
+
+  if (!container) {
+    alert("Game container is missing from index.html");
+    return;
+  }
 
   gameMode = mode;
-  started = true;
+  started = false;
   paused = false;
 
-  document.getElementById("mainMenu").classList.add("hidden");
-  document.getElementById("gameUI").classList.remove("hidden");
+  hide("mainMenu");
+  hide("pausePanel");
+  show("gameUI");
 
-  document.getElementById("hungerStat").style.display =
-    mode === "creative" ? "none" : "block";
+  const hungerStat = element("hungerStat");
 
-  createWorld();
+  if (hungerStat) {
+    hungerStat.style.display =
+      mode === "creative" ? "none" : "block";
+  }
 
-  document.getElementById("loadingScreen").classList.add("hidden");
+  try {
 
-  updateInventory();
+    // Reset previous world data.
+    worldBlocks = [];
+    blockMap.clear();
+
+    if (newWorld) {
+
+      localStorage.removeItem("atugonzaCraftWorld");
+
+      inventory = {
+        grass: 20,
+        dirt: 20,
+        stone: 10,
+        wood: 10,
+        leaves: 10,
+        gold: 0,
+        diamond: 0,
+        brick: 0,
+        flower: 0
+      };
+
+      health = 100;
+      hunger = 100;
+      dayNumber = 1;
+      dayTime = 0;
+
+    }
+
+    createWorld();
+
+    if (!newWorld) {
+      loadWorld();
+    }
+
+    started = true;
+
+    hide("loadingScreen");
+
+    updateInventory();
+
+  } catch (error) {
+
+    console.error("Game startup error:", error);
+
+    started = false;
+
+    alert("World could not load: " + error.message);
+
+  }
+}
+
+if (element("survivalBtn")) {
+
+  element("survivalBtn").onclick = () => {
+    startGame("survival");
+  };
 
 }
 
-document.getElementById("survivalBtn").onclick = () => {
-  startGame("survival");
-};
+if (element("creativeBtn")) {
 
-document.getElementById("creativeBtn").onclick = () => {
-  startGame("creative");
-};
+  element("creativeBtn").onclick = () => {
+    startGame("creative");
+  };
 
-document.getElementById("worldBtn").onclick = () => {
+}
 
-  localStorage.removeItem("atugonzaCraftWorld");
+if (element("worldBtn")) {
 
-  startGame("survival");
+  element("worldBtn").onclick = () => {
+    startGame("survival", true);
+  };
 
-};
+}
 
 /* =================================
    GAME LOOP
@@ -1034,7 +1217,7 @@ function animate() {
 
   requestAnimationFrame(animate);
 
-  if (!started || paused) return;
+  if (!started || paused || !renderer || !scene || !camera) return;
 
   const delta = Math.min(clock.getDelta(), 0.05);
 
@@ -1068,5 +1251,16 @@ function resizeGame() {
 
 }
 
-document.getElementById("loadingProgress").style.width = "100%";
-document.getElementById("loadingScreen").classList.add("hidden");
+window.addEventListener("resize", resizeGame);
+
+/* =================================
+   INITIALIZATION
+================================= */
+
+const loadingProgress = element("loadingProgress");
+
+if (loadingProgress) {
+  loadingProgress.style.width = "100%";
+}
+
+console.log("ATUGONZA CRAFT 3D engine loaded successfully!");
